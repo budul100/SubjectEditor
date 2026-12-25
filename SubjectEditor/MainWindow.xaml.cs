@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using Microsoft.Win32;
@@ -171,16 +172,21 @@ public partial class MainWindow : Window
 
     private void OnCategoryCell(object sender, RoutedEventArgs e)
     {
-        var button = (Button)sender;
-
-        if (button.DataContext is not Row row)
+        // A button of a recycled or refreshed row has no row anymore
+        if (((Button)sender).DataContext is not Row row)
         {
             return;
         }
 
         CommitEdits();
 
-        var menu = new ContextMenu { PlacementTarget = button };
+        // Not attached to the button, which can be replaced by the commit
+        var menu = new ContextMenu
+        {
+            Placement = PlacementMode.MousePoint,
+            PlacementTarget = RowGrid,
+        };
+        var previous = row.Categories;
 
         var names = categories
             .Select(c => c.Name)
@@ -207,7 +213,14 @@ public partial class MainWindow : Window
             menu.Items.Add(item);
         }
 
-        menu.Closed += (_, _) => RefreshFilter();
+        // Refreshing rebuilds all rows, so only do it after a change
+        menu.Closed += (_, _) =>
+        {
+            if (!ReferenceEquals(previous, row.Categories))
+            {
+                RefreshFilter();
+            }
+        };
         menu.IsOpen = true;
     }
 
