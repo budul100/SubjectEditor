@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="SubjectEditor.Core/SubjectEditor.Core.csproj" />
+  <Project Path="SubjectEditor.Tests/SubjectEditor.Tests.csproj" />
+  <Project Path="SubjectEditor/SubjectEditor.csproj" />
+</Solution>

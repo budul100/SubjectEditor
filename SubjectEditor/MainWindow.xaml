@@ -1,0 +1,397 @@
+<Window
+  x:Class="SubjectEditor.MainWindow"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:b="clr-namespace:SubjectEditor.Behaviors"
+  Title="Subject Editor"
+  Width="1200"
+  Height="720"
+  MinWidth="900"
+  Loaded="OnLoaded">
+  <Window.Resources>
+    <!--  Select everything when a text field gets the focus  -->
+    <Style TargetType="TextBox">
+      <EventSetter Event="GotKeyboardFocus" Handler="OnTextFocus" />
+      <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnTextClick" />
+    </Style>
+
+    <!--  Own template, the default one replaces the background on hover  -->
+    <Style
+      x:Key="Outlook"
+      BasedOn="{StaticResource Icon}"
+      TargetType="Button">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Width" Value="48" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border
+              x:Name="Frame"
+              Background="{TemplateBinding Background}"
+              CornerRadius="4">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Frame" Property="Opacity" Value="0.85" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Frame" Property="Opacity" Value="0.4" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel Margin="10">
+
+    <!--  Load filters  -->
+    <DockPanel
+      x:Name="FilterPanel"
+      Margin="0,0,0,8"
+      DockPanel.Dock="Top">
+      <Button
+        Background="#0F6CBD"
+        Click="OnLoad"
+        Content="&#xE896;"
+        DockPanel.Dock="Right"
+        Style="{StaticResource Outlook}"
+        ToolTip="Read from Outlook" />
+      <WrapPanel>
+        <DatePicker
+          x:Name="FromDate"
+          Margin="0,0,6,0"
+          ToolTip="From" />
+        <DatePicker
+          x:Name="ToDate"
+          Margin="0,0,6,0"
+          ToolTip="To (inclusive)" />
+        <ComboBox
+          x:Name="ModeBox"
+          Width="110"
+          Margin="0,0,6,0"
+          ToolTip="Appointment type" />
+        <CheckBox
+          x:Name="PrivateBox"
+          Margin="0,0,10,0"
+          VerticalAlignment="Center"
+          Content="&#x1F512;"
+          ToolTip="Private only" />
+        <Menu Margin="0,0,10,0" VerticalAlignment="Center">
+          <MenuItem
+            x:Name="CategoryMenu"
+            Header="&#x1F3F7;"
+            ToolTip="Categories (none = all)">
+            <MenuItem.ItemContainerStyle>
+              <Style TargetType="MenuItem">
+                <Setter Property="Header" Value="{Binding Name}" />
+                <Setter Property="IsCheckable" Value="True" />
+                <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=TwoWay}" />
+                <Setter Property="StaysOpenOnClick" Value="True" />
+              </Style>
+            </MenuItem.ItemContainerStyle>
+          </MenuItem>
+        </Menu>
+      </WrapPanel>
+    </DockPanel>
+
+    <!--  Search and replace bar, works on the loaded rows only  -->
+    <Grid
+      x:Name="SearchPanel"
+      Margin="0,0,0,8"
+      DockPanel.Dock="Top">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <!--  Search  -->
+      <TextBox
+        x:Name="SearchBox"
+        Grid.Row="0"
+        Grid.Column="0"
+        Margin="0,0,6,6"
+        VerticalContentAlignment="Center"
+        KeyDown="OnSearchKey"
+        ToolTip="Search" />
+      <StackPanel
+        Grid.Row="0"
+        Grid.Column="1"
+        Margin="0,0,0,6"
+        Orientation="Horizontal">
+        <Button
+          Click="OnSearch"
+          Content="&#xE721;"
+          Style="{StaticResource Icon}"
+          ToolTip="Show matching rows only (Enter)" />
+        <CheckBox
+          x:Name="RegexBox"
+          Margin="4,0,10,0"
+          VerticalAlignment="Center"
+          Content=".*"
+          ToolTip="Regular expression (search and replace)" />
+        <CheckBox
+          x:Name="CaseBox"
+          Margin="0,0,10,0"
+          VerticalAlignment="Center"
+          Content="Aa"
+          ToolTip="Match case (search and replace)" />
+        <ToggleButton
+          x:Name="ChangedBox"
+          Width="34"
+          Height="30"
+          Margin="0"
+          Click="OnFilter"
+          Content="&#xE71C;"
+          FontFamily="Segoe MDL2 Assets"
+          FontSize="16"
+          ToolTip="Show changed rows only" />
+      </StackPanel>
+
+      <Button
+        Grid.Row="0"
+        Grid.Column="2"
+        Margin="12,0,0,6"
+        Click="OnClearSearch"
+        Content="&#xE894;"
+        Style="{StaticResource Icon}"
+        ToolTip="Clear search and filter" />
+
+      <!--  Replace  -->
+      <TextBox
+        x:Name="ReplaceBox"
+        Grid.Row="1"
+        Grid.Column="0"
+        Margin="0,0,6,0"
+        VerticalContentAlignment="Center"
+        ToolTip="Replace with" />
+      <StackPanel
+        Grid.Row="1"
+        Grid.Column="1"
+        Orientation="Horizontal">
+        <Button
+          Click="OnReplace"
+          Content="&#xE8AB;"
+          Style="{StaticResource Icon}"
+          ToolTip="Replace in preview" />
+        <CheckBox
+          x:Name="HighlightedBox"
+          Margin="4,0,0,0"
+          VerticalAlignment="Center"
+          Content="&#x25A4;"
+          ToolTip="Replace in highlighted rows only" />
+      </StackPanel>
+      <Button
+        Grid.Row="1"
+        Grid.Column="2"
+        Margin="12,0,0,0"
+        Click="OnRevert"
+        Content="&#xE7A7;"
+        Style="{StaticResource Icon}"
+        ToolTip="Revert highlighted rows (all if none)" />
+    </Grid>
+
+    <!--  Progress, stays enabled while the rest is locked  -->
+    <DockPanel
+      x:Name="ProgressPanel"
+      Margin="0,8,0,0"
+      DockPanel.Dock="Bottom"
+      Visibility="Collapsed">
+      <Button
+        Margin="6,0,0,0"
+        Click="OnCancel"
+        Content="&#xE711;"
+        DockPanel.Dock="Right"
+        Style="{StaticResource Icon}"
+        ToolTip="Cancel" />
+      <ProgressBar
+        x:Name="Progress"
+        Height="8"
+        Maximum="1" />
+    </DockPanel>
+
+    <!--  Actions  -->
+    <DockPanel
+      x:Name="ActionPanel"
+      Margin="0,8,0,0"
+      DockPanel.Dock="Bottom">
+      <Button
+        Background="#C4560C"
+        Click="OnSave"
+        Content="&#xE898;"
+        DockPanel.Dock="Right"
+        Style="{StaticResource Outlook}"
+        ToolTip="Write checked changes to Outlook" />
+      <Button
+        Click="OnCheckAll"
+        Content="&#xE73A;"
+        Style="{StaticResource Icon}"
+        ToolTip="Check all changed rows" />
+      <Button
+        Click="OnCheckNone"
+        Content="&#xE739;"
+        Style="{StaticResource Icon}"
+        ToolTip="Uncheck all rows" />
+      <Button
+        Click="OnRestore"
+        Content="&#xE8E5;"
+        Style="{StaticResource Icon}"
+        ToolTip="Restore old values from a log file" />
+      <Separator Margin="6,0,12,0" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
+      <Button
+        Click="OnPrivate"
+        Content="&#x1F512;"
+        FontFamily="Segoe UI Symbol"
+        Style="{StaticResource Icon}"
+        ToolTip="Set highlighted rows private" />
+      <Button
+        Click="OnPublic"
+        Content="&#x1F513;"
+        FontFamily="Segoe UI Symbol"
+        Style="{StaticResource Icon}"
+        ToolTip="Set highlighted rows not private" />
+      <Button
+        Width="44"
+        Click="OnAddCategory"
+        Content="&#x1F3F7;+"
+        FontFamily="Segoe UI Symbol"
+        Style="{StaticResource Icon}"
+        ToolTip="Add category to highlighted rows" />
+      <Button
+        Width="44"
+        Click="OnRemoveCategory"
+        Content="&#x1F3F7;&#x2212;"
+        FontFamily="Segoe UI Symbol"
+        Style="{StaticResource Icon}"
+        ToolTip="Remove category from highlighted rows" />
+      <TextBlock
+        x:Name="Status"
+        VerticalAlignment="Center"
+        TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+
+    <DataGrid
+      x:Name="RowGrid"
+      AutoGenerateColumns="False"
+      CanUserAddRows="False"
+      CanUserDeleteRows="False"
+      SelectionMode="Extended"
+      SelectionUnit="FullRow">
+      <DataGrid.Columns>
+        <DataGridTemplateColumn Header="&#x2713;" SortMemberPath="IsSelected">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate>
+              <CheckBox HorizontalAlignment="Center" IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn
+          Binding="{Binding Start, StringFormat=yyyy-MM-dd HH:mm}"
+          Header="&#x1F4C5;"
+          IsReadOnly="True" />
+        <DataGridTemplateColumn
+          Width="*"
+          Header="Current"
+          IsReadOnly="True"
+          SortMemberPath="Original">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate>
+              <TextBlock b:Marker.Segments="{Binding OriginalSegments}" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTemplateColumn
+          Width="*"
+          Header="New"
+          SortMemberPath="Subject">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate>
+              <TextBlock b:Marker.Segments="{Binding SubjectSegments}">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsSubjectChanged}" Value="True">
+                        <Setter Property="Background" Value="#FFF2B3" />
+                        <Setter Property="Foreground" Value="Black" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+          <DataGridTemplateColumn.CellEditingTemplate>
+            <DataTemplate>
+              <TextBox Loaded="OnEditorLoaded" Text="{Binding Subject}" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellEditingTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTemplateColumn
+          MinWidth="120"
+          Header="&#x1F3F7;"
+          SortMemberPath="CategoriesText">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate>
+              <Button Click="OnCategoryCell" ToolTip="Change categories">
+                <Button.Template>
+                  <ControlTemplate TargetType="Button">
+                    <TextBlock
+                      Padding="4,0"
+                      Cursor="Hand"
+                      Text="{Binding CategoriesText}">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="Background" Value="Transparent" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsCategoriesChanged}" Value="True">
+                              <Setter Property="Background" Value="#FFF2B3" />
+                              <Setter Property="Foreground" Value="Black" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </ControlTemplate>
+                </Button.Template>
+              </Button>
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridCheckBoxColumn
+          Binding="{Binding IsSeries, Mode=OneWay}"
+          Header="&#x1F501;"
+          IsReadOnly="True" />
+        <DataGridTemplateColumn Header="&#x1F512;" SortMemberPath="IsPrivate">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate>
+              <Border>
+                <Border.Style>
+                  <Style TargetType="Border">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsPrivateChanged}" Value="True">
+                        <Setter Property="Background" Value="#FFF2B3" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Border.Style>
+                <CheckBox HorizontalAlignment="Center" IsChecked="{Binding IsPrivate, UpdateSourceTrigger=PropertyChanged}" />
+              </Border>
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridCheckBoxColumn
+          Binding="{Binding IsMeeting, Mode=OneWay}"
+          Header="&#x1F465;"
+          IsReadOnly="True" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</Window>
