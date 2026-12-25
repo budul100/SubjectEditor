@@ -171,10 +171,15 @@ public partial class MainWindow : Window
 
     private void OnCategoryCell(object sender, RoutedEventArgs e)
     {
+        var button = (Button)sender;
+
+        if (button.DataContext is not Row row)
+        {
+            return;
+        }
+
         CommitEdits();
 
-        var button = (Button)sender;
-        var row = (Row)button.DataContext;
         var menu = new ContextMenu { PlacementTarget = button };
 
         var names = categories
