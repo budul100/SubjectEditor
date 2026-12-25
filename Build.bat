@@ -7,7 +7,7 @@ rem   (no argument)  self-contained, ReadyToRun publish as a folder (recommended
 rem   single         self-contained, ReadyToRun publish as a single file (slower start, native libs are extracted)
 rem   nosetup        skip the Inno Setup step
 rem   nobump         do not raise the minor version after a successful build
-rem Requires the cstidy global tool for the cleanup step.
+rem Requires the codetidy global tool for the cleanup step.
 rem The setup step needs Inno Setup 6 (ISCC.exe on PATH or in the default install folder).
 
 set "APP_PROJECT=SubjectEditor\SubjectEditor.csproj"
@@ -47,11 +47,11 @@ echo === SubjectEditor build ===
 echo.
 
 echo [1/4] Cleaning build and test artifacts
-where cstidy >nul 2>&1
+where codetidy >nul 2>&1
 if errorlevel 1 (
-    echo WARNING: cstidy not found on PATH, skipping cleanup.
+    echo WARNING: codetidy not found on PATH, skipping cleanup.
 ) else (
-    cstidy clean . --yes
+    codetidy clean . --yes
     if errorlevel 1 echo WARNING: cleanup reported errors, continuing.
 )
 
